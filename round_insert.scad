@@ -2,7 +2,7 @@
 //  Round insert for an existing circular box  -  parametric, no supports
 //
 //  Holds, standing upright:  15x Modulino Pixels (ABX00109)
-//                             5x Nano R4         (ABX00142, no headers)
+//                             1x UNO Q           (ABX00162)
 //                            20x other thin Modulinos (up to 5.2 mm thick, so
 //                                not Knob, Latch or Joystick)
 //                            + two pockets for the ~60 mm Qwiic cables
@@ -16,7 +16,7 @@
 use <modulino_storage_box.scad>
 
 /* [What to show / export] */
-part = "assembly"; // [assembly, insert, logo, logo_pieces, ring_gauge, slot_test]
+part = "assembly"; // [assembly, insert, logo, ring_gauge, slot_test, uno_test]
 // Mock-up boards, cables and box (preview only)
 show_boards = true;
 show_box = true;
@@ -53,13 +53,16 @@ front_reach = 1.8;
 // Wall between the rows
 sep = 1.6;
 
+/* [UNO Q] */
+// Free space between the UNO Q and the boards in front of it
+uno_clear = 1.0;
+// Extra slot width on top of its 1 mm PCB
+uno_slot_clear = 0.5;
+uno_side_clear = 0.5;
+
 /* [Cables] */
 cable_len = 60;
 bin_h = 36;
-// Distance between the two pinch walls: smaller = tighter grip on the wires
-pinch_gap = 2.0;
-pinch_len = 25;
-pinch_t = 1.6;
 
 /* [Lift tabs] */
 tab_h = 45;
@@ -67,11 +70,8 @@ tab_w = 22;
 tab_t = 2.4;
 
 /* [Logo] */
-logo_w = 90;
-// Total thickness
+logo_w = 60;
 logo_t = 1.5;
-// Backing that joins the + and - to the rest (part of the total thickness)
-logo_back = 0.6;
 
 /* [Hidden] */
 $fn = 180;
@@ -82,15 +82,18 @@ pcb_t = 1.64;
 function T(n) =
     n == "pixel" ? [25.36, 41.00, 4.59] :
     n == "slim"  ? [25.36, 41.00, 5.22] :
-    n == "nano"  ? [17.78, 44.29, 4.81] :      // height includes the USB connector
     assert(false, str("unknown slot type: ", n));
 
 // One list per row, each entry = [type, how many]
 rows = [
-    [["slim", 12]],
-    [["slim", 8], ["pixel", 7]],
-    [["pixel", 8], ["nano", 5]],
+    [["slim", 11]],
+    [["slim", 9], ["pixel", 3]],
+    [["pixel", 12]],
 ];
+
+// UNO Q, from its STEP file: width, height, PCB thickness, front parts (above the PCB)
+uno = [68.58, 53.34, 1.0, 8.5];
+uno_seat = 0.6;     // floor left under the board, which stands in a groove
 
 // ---------------------------------------------------------------------------
 //  Derived sizes
@@ -100,7 +103,7 @@ function sum(v, i = 0) = i >= len(v) ? 0 : v[i] + sum(v, i + 1);
 function pitch(n) = fin_t + T(n)[2] + front_clear;
 function row_len(r) = sum([for (g = r) g[1] * pitch(g[0])]);
 function row_x(i) = (i - (len(rows) - 1) / 2) * (row_w + sep);
-function grp_y(r, g) = -row_len(r) / 2 + sum([for (k = [0:1:g - 1]) r[k][1] * pitch(r[k][0])]);
+function grp_y(r, g) = rows_end - row_len(r) + sum([for (k = [0:1:g - 1]) r[k][1] * pitch(r[k][0])]);
 function r_out(z) = (d_bottom + (d_top - d_bottom) * z / tab_h) / 2;
 function chord(r, x) = 2 * sqrt(max(0, r * r - x * x));
 
@@ -110,11 +113,19 @@ half_w = len(rows) * row_w / 2 + (len(rows) - 1) * sep / 2;   // outer edge of t
 bin_x  = half_w + sep;                                        // cable pockets start here
 bin_w  = sqrt(r_in * r_in - pow(cable_len / 2, 2)) - bin_x;   // width where the plugs lie
 
+// The UNO Q stands across the end of the rows, as close to the wall as its corners
+// allow, facing the other boards. uno_y = outer side of its slot
+uno_half = uno[0] / 2 + uno_side_clear;
+uno_slot = uno[2] + uno_slot_clear;
+uno_y    = sqrt(r_in * r_in - uno_half * uno_half) - 0.1;
+rows_end = uno_y - uno_slot - uno[3] - uno_clear;
+
 for (i = [0:len(rows) - 1]) {
-    room = chord(r_in, abs(row_x(i)) + row_w / 2);
+    room = rows_end + chord(r_in, abs(row_x(i)) + row_w / 2) / 2;
     echo(ROW = i, needs = row_len(rows[i]), room = room);
     assert(row_len(rows[i]) <= room, str("row ", i, " is too long for this diameter"));
 }
+echo(UNO_Q_TOP = uno_seat + uno[1], UNO_Y = uno_y, ROWS_END = rows_end);
 echo(CABLE_POCKET_WIDTH_AT_PLUGS = bin_w);
 assert(bin_w >= 5, "no room for the cables: remove some boards or use a bigger diameter");
 assert(d_bottom < box_d_floor && r_out(tab_h) * 2 < box_d_floor + (box_d_rim - box_d_floor) * tab_h / box_depth,
@@ -152,12 +163,24 @@ module shell(h, t = wall) difference() {
         polygon([[0, 0], [r_out(floor_t) - t, 0], [r_out(h + 1) - t, h + 1 - floor_t], [0, h + 1 - floor_t]]);
 }
 
-module pinch_walls(h) for (m = [0, 1])
-    translate([0, pinch_len / 2, -eps]) mirror([m, 0, 0]) rotate([90, 0, 0]) linear_extrude(pinch_len)
-        polygon([[pinch_gap / 2, 0], [pinch_gap / 2 + pinch_t, 0], [pinch_gap / 2 + pinch_t, h],
-                 [pinch_gap / 2 + pinch_t / 2, h], [pinch_gap / 2, h - 1.5]]);
+// The two rails that hold the UNO Q by its short sides. They stay clear of its parts:
+// the right-hand side has connectors from 11 mm up, so the front rail there is short
+module uno_rails() {
+    y_in = uno_y - uno_slot;
+    for (m = [0, 1]) mirror([m, 0, 0]) {
+        translate([uno_half, y_in - 2, 0]) cube([30, 30, rails_top]);       // side
+        translate([uno_half - 5, uno_y, 0]) cube([10, 30, rails_top]);      // behind
+    }
+    translate([-uno_half - 1, y_in - 2, 0]) cube([1 + 4, 2, rails_top]);    // front, left
+    translate([uno_half - 2.7, y_in - 2, 0]) cube([1 + 2.7, 2, uno_seat + 10]);   // front, right
+}
 
-module insert() {
+module insert() difference() {
+    insert_solid();
+    translate([-uno_half, uno_y - uno_slot, uno_seat]) cube([2 * uno_half, uno_slot, 100]);
+}
+
+module insert_solid() {
     shell(rails_top);
     // everything inside the wall
     intersection() {
@@ -166,17 +189,11 @@ module insert() {
             for (i = [0:len(rows) - 1]) translate([row_x(i), 0, floor_t - eps])
                 lead_in(rail_h + eps) rails_2d(rows[i]);
             for (i = [0:1:len(rows) - 2])
-                translate([row_x(i) + row_w / 2 - eps, -100, 0]) cube([sep + 2 * eps, 200, rails_top - 1]);
-            for (m = [0, 1]) mirror([m, 0, 0]) {
+                translate([row_x(i) + row_w / 2 - eps, -100, 0])
+                    cube([sep + 2 * eps, 100 + rows_end, rails_top - 1]);
+            for (m = [0, 1]) mirror([m, 0, 0])
                 translate([half_w - eps, -100, 0]) cube([sep + eps, 200, bin_h]);
-                translate([bin_x + bin_w / 2, 0, floor_t]) pinch_walls(bin_h - floor_t);
-                // ribs that brace the two pinch walls
-                difference() {
-                    translate([half_w, -pinch_t / 2, 0]) cube([100, pinch_t, bin_h - 1]);
-                    translate([bin_x + bin_w / 2 - pinch_gap / 2 - pinch_t / 2, -5, floor_t])
-                        cube([pinch_gap + pinch_t, 10, 100]);
-                }
-            }
+            uno_rails();
         }
     }
     // higher outer wall around the cables
@@ -198,19 +215,8 @@ module insert() {
 }
 
 // ---------------------------------------------------------------------------
-//  Logo to glue on the lid. Printed face up: change the filament at logo_back
-//  to get a two-colour logo
-module logo_2d() scale(logo_w / 100) arduino_logo();
-module logo_fill() {                    // fills the two loops, stays inside the outline
-    scale(logo_w / 100) for (s = [-1, 1]) hull() {
-        translate([25.4 * s, 0]) circle(r = 19);
-        translate([3 * s, 0]) circle(r = 1);
-    }
-}
-module logo(back = logo_back) {
-    linear_extrude(logo_t) logo_2d();
-    if (back > 0) linear_extrude(back) logo_fill();
-}
+//  Logo to glue on the lid: three loose pieces, printed in their final position
+module logo() linear_extrude(logo_t) scale(logo_w / 100) arduino_logo();
 
 // Four loose rings, 1 to 4 notches: find the largest one that lies flat on the
 // floor of your box, and keep d_bottom at or below it
@@ -221,11 +227,12 @@ module ring_gauge() for (k = [0:3]) difference() {
     for (j = [0:k]) rotate(j * 8) translate([gauge_d[k] / 2, 0, 3]) cube([6, 4, 2.4], center = true);
 }
 
-// Three slots, to check that your boards slide in
+// Two slots, to check that your boards slide in
 module slot_test() {
-    r = [["pixel", 1], ["slim", 1], ["nano", 1]]; L = row_len(r);
-    translate([-row_w / 2 - 2, -L / 2, 0]) cube([row_w + 4, L + fin_t, floor_t]);
-    for (m = [0, 1]) mirror([m, 0, 0]) translate([row_w / 2 - eps, -L / 2, 0]) cube([2 + eps, L + fin_t, rails_top - 1]);
+    r = [["pixel", 1], ["slim", 1]]; L = row_len(r);
+    y0 = rows_end - L;
+    translate([-row_w / 2 - 2, y0, 0]) cube([row_w + 4, L + fin_t, floor_t]);
+    for (m = [0, 1]) mirror([m, 0, 0]) translate([row_w / 2 - eps, y0, 0]) cube([2 + eps, L + fin_t, rails_top - 1]);
     translate([0, 0, floor_t - eps]) lead_in(rail_h + eps) rails_2d(r);
 }
 
@@ -233,27 +240,30 @@ module slot_test() {
 //  Preview only
 module board(n) {
     w = T(n)[0];
-    color(n == "nano" ? "#1b5e8a" : "#00979d") translate([-w / 2, 0, 0]) cube([w, pcb_t, n == "nano" ? 43.18 : 41]);
-    if (n == "nano") {
-        color("silver") translate([-4.77, 1.2, 37.49]) cube([9.54, 3.6, 6.8]);
-        color("#333") translate([-5, pcb_t, 11]) cube([10, 1.65, 10]);
-    } else {
-        color("#eee") for (z = [0.54, 35.51]) translate([-3, pcb_t, z]) cube([6, 2.95, 4.95]);
-        if (n == "pixel") color("white") for (i = [0:7]) translate([-1, pcb_t, 7.95 + 3.3 * i]) cube([2, 0.9, 2]);
-        if (n == "slim") color("#333") translate([-6, pcb_t, 14.5]) cube([12, 3, 12]);
-    }
+    color("#00979d") translate([-w / 2, 0, 0]) cube([w, pcb_t, 41]);
+    color("#eee") for (z = [0.54, 35.51]) translate([-3, pcb_t, z]) cube([6, 2.95, 4.95]);
+    if (n == "pixel") color("white") for (i = [0:7]) translate([-1, pcb_t, 7.95 + 3.3 * i]) cube([2, 0.9, 2]);
+    if (n == "slim") color("#333") translate([-6, pcb_t, 14.5]) cube([12, 3, 12]);
 }
-module cables() {
-    module seg(a, b) hull() for (q = [a, b]) translate(q) sphere(d = 0.95, $fn = 6);
-    half = cable_len / 2;
-    for (layer = [0:9], m = [0, 1]) translate([0, 0, layer * 3.1]) mirror([0, m, 0]) {
-        color("white") translate([-2.5, half - 4, 0]) cube([5, 4, 3]);
-        for (j = [0:3]) color(["#222", "#c22", "#28c", "#dc2"][j]) {
-            mid = [((j % 2) - 0.5) * 0.98, 0, 0.8 + floor(j / 2) * 1.1];
-            seg(mid, mid + [0, pinch_len / 2, 0]);
-            seg(mid + [0, pinch_len / 2, 0], [j - 1.5, half - 4, 1.5]);
-        }
+// UNO Q, front towards -Y, USB-C on the left
+module uno_board() translate([-uno[0] / 2, 0, 0]) rotate([90, 0, 0]) {
+    color("#1b5e8a") linear_extrude(1) difference() {
+        square([68.58, 53.34]);
+        translate([66.04, -1]) square([3, 5]);
+        translate([66.04, 39.5]) square([3, 15]);
     }
+    color("#222") { translate([17.29, 49.56, 1]) cube([47.73, 2.5, 8.5]); translate([26.42, 1.3, 1]) cube([38.7, 2.5, 8.5]);
+        for (x = [10.18, 57.04]) translate([x, 7.43, -5]) cube([3, 38.5, 5]); }
+    color("silver") { translate([-0.52, 33.39, 1]) cube([7.89, 8.94, 3]); translate([5.45, 5.86, 1]) cube([12, 16, 2]); }
+    color("#444") { translate([12.15, 41.92, 1]) cube([12.7, 5, 3.5]); translate([27.05, 36.88, 1]) cube([14.5, 10, 1]);
+        translate([28.11, 23.77, 1]) cube([12.4, 12, 1]); translate([62.44, 24.15, 1]) cube([5, 7.6, 3]); translate([63.81, 11.36, 1]) cube([4.25, 6, 3]); }
+}
+// A loose pile of cables
+module cables() for (layer = [0:9], k = [0:1]) translate([k * 5.5 - 0.5, 0, layer * 3.1]) {
+    half = cable_len / 2 - k * 4;
+    for (m = [0, 1]) mirror([0, m, 0]) color("white") translate([-2.5, half - 4, 0]) cube([5, 4, 3]);
+    for (j = [0:3]) color(["#222", "#c22", "#28c", "#dc2"][j])
+        translate([(j - 1.5) * 1.1, half - 3, 1.5]) rotate([90, 0, 0]) cylinder(d = 0.95, h = 2 * half - 6, $fn = 6);
 }
 module contents() for (i = [0:len(rows) - 1], g = [0:len(rows[i]) - 1]) {
     r = rows[i]; n = r[g][0];
@@ -264,9 +274,11 @@ module contents() for (i = [0:len(rows) - 1], g = [0:len(rows[i]) - 1]) {
     }
 }
 
+module uno_place() translate([0, uno_y - uno_slot_clear / 2, uno_seat]) uno_board();
 if (part == "assembly") {
     color("#f2f2f2") insert();
     contents();
+    if ($preview && show_boards) uno_place();
     if ($preview && show_boards) for (m = [0, 1]) mirror([m, 0, 0])
         translate([bin_x + bin_w / 2, 0, floor_t]) cables();
     if ($preview && show_box) color("#333", 0.35) translate([0, 0, -2]) difference() {
@@ -276,6 +288,10 @@ if (part == "assembly") {
 }
 if (part == "insert") insert();
 if (part == "logo") logo();
-if (part == "logo_pieces") logo(0);
 if (part == "ring_gauge") ring_gauge();
 if (part == "slot_test") slot_test();
+// Only the end of the insert with the UNO Q slot
+if (part == "uno_test") intersection() {
+    insert();
+    translate([-50, uno_y - uno_slot - 4, 0]) cube([100, 100, rails_top - 0.01]);
+}
