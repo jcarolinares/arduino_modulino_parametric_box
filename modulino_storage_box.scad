@@ -11,6 +11,9 @@
 //  Boards stand on their long edge, like cards in a file. Only the two ends of
 //  each board are touched, where no Modulino has components.
 //  Board sizes were measured from Arduino's official STEP files. Units: mm.
+//
+//  (c) 2026 jcarolinares, CC BY-SA 4.0 (the Arduino logo is not covered)
+//  https://github.com/jcarolinares/arduino_modulino_parametric_box
 // ============================================================================
 
 /* [What to show / export] */

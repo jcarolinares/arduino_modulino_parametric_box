@@ -75,6 +75,8 @@ openscad -D 'part="lid"' -o lid.stl modulino_storage_box.scad
 
 ![Cable holder](preview_cable_holder.png)
 
----
+## License
 
-The Arduino name and logo are trademarks of Arduino. Set `logo = false` to print a plain lid.
+© 2026 [jcarolinares](https://github.com/jcarolinares). Licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/): you can use, share and change this design, also commercially, if you give credit and share your changes under the same license. The full text is in [LICENSE](LICENSE).
+
+The license does not cover the Arduino name and logo, which are trademarks of Arduino. Set `logo = false` to print a plain lid.
