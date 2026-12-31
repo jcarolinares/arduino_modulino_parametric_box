@@ -75,6 +75,32 @@ openscad -D 'part="lid"' -o lid.stl modulino_storage_box.scad
 
 ![Cable holder](preview_cable_holder.png)
 
+## Round insert for an existing circular box
+
+`round_insert.scad` is a second design: a round holder that drops into a circular box you already have, so it needs no lid. It holds the same 40 boards, standing upright, plus two pockets for the cables. Two tabs with finger holes lift it out.
+
+![Round insert inside the box](round_preview_in_box.png)
+
+| Without the box | Empty | Logo |
+|---|---|---|
+| ![Insert with boards](round_preview_boards.png) | ![Empty insert](round_preview_empty.png) | ![Logo](round_preview_logo.png) |
+
+The insert is 121 mm wide at the bottom, 127 mm at the top and 45 mm tall. The highest board reaches 45.9 mm above the floor of the box.
+
+> **Status:** not printed yet. The box was measured from photos: about 124 mm across the floor, 130.6 mm across the rim and 49 mm deep. Print the ring gauge first to check the floor.
+
+| File | What it is | Filament | Time |
+|---|---|---|---|
+| `round_ring_gauge.stl` | Four loose rings, 118, 121, 124 and 127 mm (1 to 4 notches) | 5 g | about 25 min |
+| `round_slot_test.stl` | Three slots: Pixels, thin Modulino, Nano R4 | 8 g | about 1 h 10 |
+| `round_insert.stl` | The insert | 108 g | about 13 h |
+| `round_logo.stl` | Arduino logo to glue on the lid, 90 mm wide, 1.5 mm thick, one piece | 4 g | about 25 min |
+| `round_logo_pieces.stl` | The same logo without backing: three separate pieces | 4 g | about 20 min |
+
+- **Size:** the 121 mm ring (2 notches) must lie flat on the floor of the box. If it doesn't, lower `d_bottom` and remove some boards from `rows`. The file stops with a message when a row no longer fits.
+- **Two-colour logo:** change the filament at 0.6 mm, where the backing ends.
+- **Logo size:** change `logo_w`. For the thickness, change `logo_t`.
+
 ## License
 
 © 2026 [jcarolinares](https://github.com/jcarolinares). Licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/): you can use, share and change this design, also commercially, if you give credit and share your changes under the same license. The full text is in [LICENSE](LICENSE).
