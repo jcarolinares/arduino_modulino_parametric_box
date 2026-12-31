@@ -16,21 +16,20 @@
 use <modulino_storage_box.scad>
 
 /* [What to show / export] */
-part = "assembly"; // [assembly, insert, logo, ring_gauge, slot_test, uno_test]
+part = "assembly"; // [assembly, insert, logo, size_gauge, slot_test, uno_test]
 // Mock-up boards, cables and box (preview only)
 show_boards = true;
 show_box = true;
 
-/* [Your box, estimated from photos: only used for the preview and the checks] */
-box_d_floor = 124;
-box_d_rim = 130.6;
-box_depth = 49;
+/* [Your box: vertical walls, measured from photos] */
+// Inside diameter
+box_d = 130.7;
+// Only used for the preview
+box_depth = 50;
 
 /* [Insert size] */
-// Outer diameter at the bottom. Must be smaller than the flat floor of the box
-d_bottom = 121;
-// Outer diameter at the top of the lift tabs (the box gets wider towards the rim)
-d_top = 127;
+// Outside diameter of the insert. Leave 1 to 2 mm of play in the box
+insert_d = 129;
 wall = 1.6;
 floor_t = 1.6;
 // Bevel at the bottom edge, for boxes with a rounded inside corner
@@ -45,6 +44,8 @@ side_clear = 0.4;
 slot_clear = 0.5;
 // Free space in front of the tallest component
 front_clear = 0.6;
+// Extra distance between boards, to get your fingers in
+finger_gap = 0.9;
 fin_t = 1.2;
 // How far the rails reach in, behind and in front of a board. The front one is
 // short because a small component sits 1.95 mm from the edge of most Modulinos
@@ -93,6 +94,8 @@ rows = [
 
 // UNO Q, from its STEP file: width, height, PCB thickness, front parts (above the PCB)
 uno = [68.58, 53.34, 1.0, 8.5];
+uno_back = 5.0;     // depth of the connectors on the back
+uno_back_x = 25.8;  // and how far they reach from the middle of the board
 uno_seat = 0.6;     // floor left under the board, which stands in a groove
 
 // ---------------------------------------------------------------------------
@@ -100,14 +103,13 @@ uno_seat = 0.6;     // floor left under the board, which stands in a groove
 slot_w = pcb_t + slot_clear;
 row_w  = 25.36 + 2 * side_clear;
 function sum(v, i = 0) = i >= len(v) ? 0 : v[i] + sum(v, i + 1);
-function pitch(n) = fin_t + T(n)[2] + front_clear;
+function pitch(n) = fin_t + T(n)[2] + front_clear + finger_gap;
 function row_len(r) = sum([for (g = r) g[1] * pitch(g[0])]);
 function row_x(i) = (i - (len(rows) - 1) / 2) * (row_w + sep);
 function grp_y(r, g) = rows_end - row_len(r) + sum([for (k = [0:1:g - 1]) r[k][1] * pitch(r[k][0])]);
-function r_out(z) = (d_bottom + (d_top - d_bottom) * z / tab_h) / 2;
 function chord(r, x) = 2 * sqrt(max(0, r * r - x * x));
 
-r_in  = d_bottom / 2 - wall;
+r_in  = insert_d / 2 - wall;
 rails_top = floor_t + rail_h;
 half_w = len(rows) * row_w / 2 + (len(rows) - 1) * sep / 2;   // outer edge of the rows
 bin_x  = half_w + sep;                                        // cable pockets start here
@@ -117,7 +119,9 @@ bin_w  = sqrt(r_in * r_in - pow(cable_len / 2, 2)) - bin_x;   // width where the
 // allow, facing the other boards. uno_y = outer side of its slot
 uno_half = uno[0] / 2 + uno_side_clear;
 uno_slot = uno[2] + uno_slot_clear;
-uno_y    = sqrt(r_in * r_in - uno_half * uno_half) - 0.1;
+// (second value: the connectors on its back, 5 mm deep, must clear the curved wall)
+uno_y    = min(sqrt(r_in * r_in - uno_half * uno_half) - 0.1,
+               sqrt(r_in * r_in - pow(uno_back_x + uno_side_clear, 2)) - uno_back - 0.3);
 rows_end = uno_y - uno_slot - uno[3] - uno_clear;
 
 for (i = [0:len(rows) - 1]) {
@@ -128,8 +132,7 @@ for (i = [0:len(rows) - 1]) {
 echo(UNO_Q_TOP = uno_seat + uno[1], UNO_Y = uno_y, ROWS_END = rows_end);
 echo(CABLE_POCKET_WIDTH_AT_PLUGS = bin_w);
 assert(bin_w >= 5, "no room for the cables: remove some boards or use a bigger diameter");
-assert(d_bottom < box_d_floor && r_out(tab_h) * 2 < box_d_floor + (box_d_rim - box_d_floor) * tab_h / box_depth,
-       "the insert is wider than the box");
+assert(insert_d < box_d, "the insert is wider than the box");
 
 // ---------------------------------------------------------------------------
 //  Rails of one row, seen from above. Boards face +Y
@@ -153,14 +156,12 @@ module lead_in(h) {
         linear_extrude(0.6 + eps) offset(delta = -0.07 * k) children();
 }
 
-// Solid of revolution that follows the inside of the box, up to height h
-module body(h, inset = 0) rotate_extrude()
-    polygon([[0, 0], [r_out(0) - bottom_bevel - inset, 0], [r_out(bottom_bevel) - inset, bottom_bevel],
-             [r_out(h) - inset, h], [0, h]]);
+// Straight cylinder with a small bevel at the bottom, and the same as an open cup
+module body(h, inset = 0) rotate_extrude() let (R = insert_d / 2 - inset)
+    polygon([[0, 0], [R - bottom_bevel, 0], [R, bottom_bevel], [R, h], [0, h]]);
 module shell(h, t = wall) difference() {
     body(h);
-    translate([0, 0, floor_t]) rotate_extrude()
-        polygon([[0, 0], [r_out(floor_t) - t, 0], [r_out(h + 1) - t, h + 1 - floor_t], [0, h + 1 - floor_t]]);
+    translate([0, 0, floor_t]) cylinder(r = insert_d / 2 - t, h = h);
 }
 
 // The two rails that hold the UNO Q by its short sides. They stay clear of its parts:
@@ -218,14 +219,15 @@ module insert_solid() {
 //  Logo to glue on the lid: three loose pieces, printed in their final position
 module logo() linear_extrude(logo_t) scale(logo_w / 100) arduino_logo();
 
-// Four loose rings, 1 to 4 notches: find the largest one that lies flat on the
-// floor of your box, and keep d_bottom at or below it
-gauge_d = [118, 121, 124, 127];
-module ring_gauge() for (k = [0:3]) difference() {
-    cylinder(d = gauge_d[k], h = 3);
-    translate([0, 0, -1]) cylinder(d = gauge_d[k] - 1.8, h = 5);
-    for (j = [0:k]) rotate(j * 8) translate([gauge_d[k] / 2, 0, 3]) cube([6, 4, 2.4], center = true);
-}
+// Stepped bar to measure the box. Printed wide side down; turn it over and push it into
+// the box, narrow side first, across the middle. Each 2 mm step is 1 mm longer:
+// the longest step that goes in is the inside diameter
+gauge_d = [132, 131, 130, 129, 128];
+module size_gauge() for (k = [0:len(gauge_d) - 1]) translate([0, 0, 2 * k - (k > 0 ? eps : 0)])
+    linear_extrude(2 + (k > 0 ? eps : 0)) intersection() {
+        circle(d = gauge_d[k]);
+        square([200, 10], center = true);
+    }
 
 // Two slots, to check that your boards slide in
 module slot_test() {
@@ -280,15 +282,15 @@ if (part == "assembly") {
     contents();
     if ($preview && show_boards) uno_place();
     if ($preview && show_boards) for (m = [0, 1]) mirror([m, 0, 0])
-        translate([bin_x + bin_w / 2, 0, floor_t]) cables();
+        translate([bin_x + 3.2, 0, floor_t]) cables();
     if ($preview && show_box) color("#333", 0.35) translate([0, 0, -2]) difference() {
-        cylinder(d1 = box_d_floor + 4, d2 = box_d_rim + 4, h = box_depth + 2);
-        translate([0, 0, 2]) cylinder(d1 = box_d_floor, d2 = box_d_rim, h = box_depth + eps);
+        cylinder(d = box_d + 4, h = box_depth + 2);
+        translate([0, 0, 2]) cylinder(d = box_d, h = box_depth + eps);
     }
 }
 if (part == "insert") insert();
 if (part == "logo") logo();
-if (part == "ring_gauge") ring_gauge();
+if (part == "size_gauge") size_gauge();
 if (part == "slot_test") slot_test();
 // Only the end of the insert with the UNO Q slot
 if (part == "uno_test") intersection() {

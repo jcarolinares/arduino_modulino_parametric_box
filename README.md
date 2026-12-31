@@ -92,23 +92,24 @@ Two tabs with finger holes lift it out.
 |---|---|---|
 | ![Insert with boards](round_preview_boards.png) | ![Empty insert](round_preview_empty.png) | ![Logo](round_preview_logo.png) |
 
-The insert is 121 mm wide at the bottom, 127 mm at the top and 45 mm tall.
+The insert is a straight cylinder, 129 mm wide and 45 mm tall, for a box with vertical walls and an inside diameter of about 130.7 mm.
 
-> **Check your lid first.** The UNO Q reaches 54 mm above the floor of the box. The box is about 49 mm deep, so the board sticks out about 5 mm above the rim. The lid only closes if it has that much room inside.
+> **Check your lid first.** The UNO Q reaches 54 mm above the floor of the box. The box is about 50 mm deep, so the board sticks out about 4 mm above the rim. The lid only closes if it has that much room inside.
 
 ![Side view: the UNO Q is higher than the rim](round_preview_side.png)
 
-> **Status:** not printed yet. The box was measured from photos: about 124 mm across the floor, 130.6 mm across the rim and 49 mm deep. Print the ring gauge first to check the floor.
+> **Status:** not printed yet. The box was measured from photos: about 130.7 mm inside and 50 mm deep. Print the size gauge first to check the diameter.
 
 | File | What it is | Filament | Time |
 |---|---|---|---|
-| `round_ring_gauge.stl` | Four loose rings, 118, 121, 124 and 127 mm (1 to 4 notches) | 5 g | about 25 min |
-| `round_uno_q_test.stl` | Only the end with the UNO Q slot | 10 g | about 1 h 05 |
-| `round_slot_test.stl` | Two slots: Pixels and thin Modulino | 4 g | about 45 min |
-| `round_insert.stl` | The insert | 94 g | about 12 h |
+| `round_size_gauge.stl` | Stepped bar, 128 to 132 mm in steps of 1 mm | 8 g | about 35 min |
+| `round_uno_q_test.stl` | Only the end with the UNO Q slot | 9 g | about 1 h |
+| `round_slot_test.stl` | Two slots: Pixels and thin Modulino | 5 g | about 50 min |
+| `round_insert.stl` | The insert | 103 g | about 13 h |
 | `round_logo.stl` | Arduino logo to glue on the lid, 60 mm wide, 1.5 mm thick, three loose pieces | 2 g | about 10 min |
 
-- **Size:** the 121 mm ring (2 notches) must lie flat on the floor of the box. If it doesn't, lower `d_bottom` and remove some boards from `rows`. The file stops with a message when a row no longer fits.
+- **Size:** turn the gauge over and push it into the box, narrow side first, across the middle. The longest step that goes in is the inside diameter. The insert needs at least 130 mm. For another size, set `insert_d` 1 to 2 mm below what you measure. The file stops with a message when a row of boards no longer fits.
+- **Finger space:** `finger_gap` is the extra distance between boards.
 - **Logo:** the + and - are small, so use a brim if they come loose while printing. Change `logo_w` for the width and `logo_t` for the thickness.
 
 ## License
