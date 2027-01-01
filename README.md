@@ -2,7 +2,7 @@
 
 A 3D-printable box with a snap-on lid, written in [OpenSCAD](https://openscad.org/). Change the list of boards and the box resizes itself.
 
-![Open box with boards and cables](preview_open.png)
+![The printed box, open, with boards and cables, next to its lid with the Arduino logo](photo_printed_box.jpg)
 
 By default it holds:
 
@@ -13,7 +13,7 @@ By default it holds:
 
 Closed size: **107.5 × 146.4 × 31.5 mm**. Board sizes were measured from Arduino's official STEP files.
 
-> **Status:** checked in CAD and in a slicer, but not printed yet. Print the two small test pieces first.
+> **Status:** printed, as the photo shows. Printers differ, so print the two small test pieces first.
 
 ## Printing
 
@@ -68,6 +68,8 @@ openscad -D 'part="lid"' -o lid.stl modulino_storage_box.scad
 `part` can be `assembly`, `box`, `lid`, `plate`, `fit_test` or `cable_test`.
 
 ## More pictures
+
+![3D model of the open box with boards and cables](preview_open.png)
 
 | Lid | Closed | Cut-away |
 |---|---|---|
